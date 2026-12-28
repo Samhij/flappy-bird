@@ -1,4 +1,4 @@
-pub mod pipe;
+mod pipe;
 mod player;
 mod game_state;
 
