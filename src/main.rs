@@ -69,15 +69,7 @@ fn draw(state: &GameState) {
 
     draw_text(format!("Score: {}", state.score), 20.0, 36.0, 32.0, WHITE);
 
-    draw_text(
-        format!("Pipes: {}", state.pipes.len()),
-        20.0,
-        80.0,
-        32.0,
-        WHITE,
-    );
-
     if state.game_over {
-        draw_text("Game Over - Press R to restart", 20.0, 120.0, 32.0, RED);
+        draw_text("Game Over - Press R to restart", 20.0, 80.0, 32.0, RED);
     }
 }
