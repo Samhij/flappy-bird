@@ -9,22 +9,24 @@ use crate::pipe::Pipe;
 #[macroquad::main("Flappy Bird")]
 async fn main() {
     rand::srand(miniquad::date::now() as u64);
-    let mut state = GameState::new();
+    set_pc_assets_folder("assets");
+
+    let mut state = GameState::new().await;
 
     loop {
         let dt = get_frame_time();
 
-        update(&mut state, dt);
+        update(&mut state, dt).await;
         draw(&state);
 
         next_frame().await;
     }
 }
 
-fn update(state: &mut GameState, dt: f32) {
+async fn update(state: &mut GameState, dt: f32) {
     if state.game_over {
         if is_key_pressed(KeyCode::R) {
-            state.reset();
+            state.reset().await;
         }
         return;
     }
@@ -49,7 +51,7 @@ fn update(state: &mut GameState, dt: f32) {
     state.spawn_timer += dt;
     if state.spawn_timer >= state.spawn_interval {
         state.spawn_timer -= state.spawn_interval;
-        state.pipes.push(Pipe::new(vec2(screen_width(), 0.0)));
+        state.pipes.push(Pipe::new(vec2(screen_width(), 0.0), state.spritesheet.clone()));
     }
 
     if state.player.is_dead() {
@@ -65,10 +67,10 @@ fn draw(state: &GameState) {
         pipe.draw();
     }
 
-    draw_text(&format!("Score: {}", state.score), 20.0, 36.0, 32.0, WHITE);
+    draw_text(format!("Score: {}", state.score), 20.0, 36.0, 32.0, WHITE);
 
     draw_text(
-        &format!("Pipes: {}", state.pipes.len()),
+        format!("Pipes: {}", state.pipes.len()),
         20.0,
         80.0,
         32.0,

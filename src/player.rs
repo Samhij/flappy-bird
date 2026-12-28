@@ -5,15 +5,19 @@ pub struct Player {
     pub velocity_y: f32,
     pub size: Vec2,
     dead: bool,
+    spritesheet: Texture2D,
+    rotation: f32,
 }
 
 impl Player {
-    pub fn new(start_pos: Vec2) -> Self {
+    pub fn new(start_pos: Vec2, spritesheet: Texture2D) -> Self {
         Self {
             position: start_pos,
             velocity_y: 0.0,
             size: vec2(40.0, 40.0),
             dead: false,
+            spritesheet,
+            rotation: 0.0,
         }
     }
 
@@ -29,6 +33,10 @@ impl Player {
         self.velocity_y += gravity * dt;
         self.position.y += self.velocity_y * dt;
 
+        let target = (self.velocity_y / 500.0).clamp(-0.45, 1.2);
+        let follow = 8.0;
+        self.rotation += (target - self.rotation) * (follow * dt).min(1.0);
+
         // Simple floor check so the player doesn't fall off forever
         let floor_y = screen_height() - self.size.y;
         if self.position.y >= floor_y {
@@ -38,7 +46,20 @@ impl Player {
     }
 
     pub fn draw(&self) {
-        draw_rectangle(self.position.x, self.position.y, self.size.x, self.size.y, RED);
+        draw_texture_ex(
+            &self.spritesheet,
+            self.position.x,
+            self.position.y,
+            WHITE,
+            DrawTextureParams {
+                source: Some(Rect::new(3.0, 491.0, 17.0, 12.0)),
+                dest_size: Some(vec2(68.0, 48.0)),
+                rotation: self.rotation,
+                flip_x: false,
+                flip_y: false,
+                ..Default::default()
+            },
+        );
     }
 
     pub fn is_dead(&self) -> bool {
