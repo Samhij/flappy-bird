@@ -3,49 +3,72 @@ use crate::player::Player;
 use macroquad::prelude::*;
 use crate::background::Background;
 
+const SPAWN_INTERVAL: f32 = 3.0;
+const SCROLL_SPEED: f32 = 200.0;
+
+#[derive(Clone)]
+struct Assets {
+    spritesheet: Texture2D,
+}
+
+impl Assets {
+    async fn load() -> Self {
+        let spritesheet = load_texture("spritesheet.png").await.unwrap();
+        spritesheet.set_filter(FilterMode::Nearest);
+        Self { spritesheet }
+    }
+}
+
 pub struct GameState {
-    pub player: Player,
-    pub score: u32,
-    pub game_over: bool,
-    pub gravity: f32,
-    pub jump_impulse: f32,
-    pub spawn_timer: f32,
-    pub spawn_interval: f32,
-    pub pipes: Vec<Pipe>,
-    pub spritesheet: Texture2D,
-    pub background: Background,
+    player: Player,
+    background: Background,
+    pipes: Vec<Pipe>,
+    score: u32,
+    game_over: bool,
+    spawn_timer: f32,
+    assets: Assets,
 }
 
 impl GameState {
     pub async fn new() -> Self {
-        let spritesheet = load_texture("spritesheet.png").await.unwrap();
-        spritesheet.set_filter(FilterMode::Nearest);
+        Self::from_assets(Assets::load().await)
+    }
 
+    fn from_assets(assets: Assets) -> Self {
         Self {
-            player: Player::new(vec2(120.0, 200.0), spritesheet.clone()),
+            player: Player::new(vec2(120.0, 200.0), assets.spritesheet.clone()),
+            background: Background::new(assets.spritesheet.clone()),
+            pipes: Vec::new(),
             score: 0,
             game_over: false,
-            gravity: 1400.0,
-            jump_impulse: -480.0,
             spawn_timer: 1.5,
-            spawn_interval: 3.0,
-            pipes: Vec::new(),
-            spritesheet: spritesheet.clone(),
-            background: Background::new(spritesheet.clone()),
+            assets,
         }
     }
 
+    pub fn reset(&mut self) {
+        *self = Self::from_assets(self.assets.clone());
+    }
+
     pub async fn update(&mut self, dt: f32) {
+        // Check if dead and pause game if true
+        if self.player.is_dead() {
+            self.game_over = true;
+        }
+
         if self.game_over {
             if is_key_pressed(KeyCode::R) {
-                self.reset().await;
+                self.reset();
             }
             return;
         }
 
-        self.player.update(dt, self.gravity, self.jump_impulse);
-        self.background.update(dt, 200.0);
+        // Update player and background
+        self.player.update(dt);
+        self.background.update(dt, 210.0);
 
+        // Update pipes
+        self.pipes.retain(|pipe| !pipe.is_offscreen());
         for pipe in &mut self.pipes {
             pipe.update(dt);
 
@@ -59,16 +82,11 @@ impl GameState {
             }
         }
 
-        self.pipes.retain(|pipe| !pipe.is_offscreen());
-
+        // Spawn pipes
         self.spawn_timer += dt;
-        if self.spawn_timer >= self.spawn_interval {
-            self.spawn_timer -= self.spawn_interval;
-            self.pipes.push(Pipe::new(vec2(screen_width(), 0.0), self.spritesheet.clone()));
-        }
-
-        if self.player.is_dead() {
-            self.game_over = true;
+        if self.spawn_timer >= SPAWN_INTERVAL {
+            self.spawn_timer -= SPAWN_INTERVAL;
+            self.pipes.push(Pipe::new(vec2(screen_width(), 0.0), self.assets.spritesheet.clone()));
         }
     }
 
@@ -86,9 +104,5 @@ impl GameState {
         if self.game_over {
             draw_text("Game Over - Press R to restart", 20.0, 80.0, 32.0, RED);
         }
-    }
-
-    pub async fn reset(&mut self) {
-        *self = Self::new().await;
     }
 }

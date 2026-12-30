@@ -1,5 +1,8 @@
 use macroquad::prelude::*;
 
+const GRAVITY: f32 = 1400.0;
+const JUMP_IMPULSE: f32 = -480.0;
+
 pub struct Player {
     pub position: Vec2,
     pub velocity_y: f32,
@@ -21,26 +24,24 @@ impl Player {
         }
     }
 
-    pub fn update(&mut self, dt: f32, gravity: f32, jump_impulse: f32) {
+    pub fn update(&mut self, dt: f32) {
         if self.dead {
             return;
         }
 
         if is_key_pressed(KeyCode::Space) || is_mouse_button_pressed(MouseButton::Left) {
-            self.velocity_y = jump_impulse;
+            self.velocity_y = JUMP_IMPULSE;
         }
 
-        self.velocity_y += gravity * dt;
+        self.velocity_y += GRAVITY * dt;
         self.position.y += self.velocity_y * dt;
 
         let target = (self.velocity_y / 500.0).clamp(-0.45, 1.2);
         let follow = 8.0;
         self.rotation += (target - self.rotation) * (follow * dt).min(1.0);
 
-        // Simple floor check so the player doesn't fall off forever
-        let floor_y = screen_height() - self.size.y;
-        if self.position.y >= floor_y {
-            self.position.y = floor_y;
+        let floor_y = (screen_height() - 70.0) - self.size.y;
+        if self.position.y >= floor_y || self.position.y <= 0.0 {
             self.dead = true;
         }
     }

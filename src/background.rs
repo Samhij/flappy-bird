@@ -46,8 +46,7 @@ impl Background {
     }
 
     fn draw_ground(&self) {
-        // Match pipe speed so the floor and obstacles feel locked together
-        let scale = 56.0; // tune so the strip sites nicely at the bottom
+        let scale = 56.0;
         let dest_h = scale;
         let dest_w = 168.0 * (dest_h / 56.0);
         let y = screen_height() - dest_h;
